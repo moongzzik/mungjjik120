@@ -139,6 +139,20 @@
   .cell .d{font-size:12.5px;font-weight:500}
   .cell .kc{font-size:9px;color:#374151;margin-top:0;font-weight:700;line-height:1.1}
   .cell .an{font-size:15px;line-height:1.1}
+  /* [추가] 크리스마스 꾸미기 (11/25~12/25) — 산타 모자·눈송이 */
+  .cell .an.santa{position:relative;display:inline-block;margin-top:2px}
+  .cell .an.santa::before{content:"";position:absolute;left:50%;top:-3px;width:12px;height:8px;transform:translateX(-30%) rotate(-16deg);
+    background:linear-gradient(to top,#fff 0 3px,#dc2626 3px);clip-path:polygon(0 100%,100% 100%,62% 0);z-index:1}
+  .cell .an.santa::after{content:"";position:absolute;left:50%;top:-5px;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px #e5e7eb;transform:translateX(3px);z-index:2}
+  #v-cal.xmas .card:first-child{background:linear-gradient(180deg,#f0fdf4,#fff 40%);border-color:#bbf7d0;position:relative;overflow:hidden}
+  #v-cal.xmas .calhd b::before{content:"🎄 "}
+  #v-cal.xmas .calhd b::after{content:" ❄️"}
+  #v-cal.xmas .cell.lv1,#v-cal.xmas .cell.lv2{box-shadow:inset 0 -3px 0 #16a34a33}
+  #v-cal.xmas .cell.lv3,#v-cal.xmas .cell.lv4{box-shadow:inset 0 -3px 0 #dc262633}
+  #v-cal.xmas .cell.xday{background:repeating-linear-gradient(45deg,#fee2e2 0 6px,#fff 6px 12px);border-color:#dc2626}
+  #v-cal.xmas .cell.xday .d::after{content:"🎄"}
+  #v-cal.xmas .card:first-child::before{content:"❄ ❅ ❆ ❄ ❅ ❆ ❄ ❅";position:absolute;left:0;right:0;top:-24px;font-size:13px;color:#93c5fd;letter-spacing:22px;text-align:center;pointer-events:none;animation:snow 9s linear infinite;opacity:.7}
+  @keyframes snow{0%{transform:translateY(0)}100%{transform:translateY(560px)}}
   .cell.empty{background:transparent;cursor:default}
   .cell.today{border-color:var(--ink)}
   .cell.sel{border-color:var(--green)}
@@ -440,7 +454,7 @@
           <span><i style="background:#6ee7b7"></i>딱 좋음</span>
           <span><i style="background:#fde68a"></i>조금 초과</span>
           <span><i style="background:#fca5a5"></i>많이 초과</span>
-          <span>🐰 적정 칼로리 이하 · 🐷 초과</span>
+          <span id="calLegendAn">🐰 적정 칼로리 이하 · 🐷 초과</span>
           <span>🏃 달리기 · 🍺 음주 · 🌙 야식</span>
         </div>
         <div class="tiles" style="margin-top:12px">
@@ -638,7 +652,7 @@
 </div>
 <div class="toast" id="toast"></div>
 <canvas id="grab" class="hidden"></canvas>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 <script>
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>

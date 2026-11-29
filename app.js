@@ -1007,8 +1007,13 @@ async function renderCalendar() {
   calData = byDay(await loadRange(dKey(first), dKey(last))); if (req !== calReq) return;
   drawCalendar(y, m, first, last); renderDay(calSel);
 }
+// [추가] 크리스마스 꾸미기 기간: 11월 25일 ~ 12월 25일
+function isXmas(d = new Date()) { const mo = d.getMonth(), da = d.getDate(); return (mo === 10 && da >= 25) || (mo === 11 && da <= 25); }
 function drawCalendar(y, m, first, last) {
   const g = $("calGrid"); g.innerHTML = "";
+  const xmas = isXmas();
+  $("v-cal").classList.toggle("xmas", xmas);
+  $("calLegendAn").textContent = xmas ? "🎅🐰 산타 토끼 = 적정 칼로리 이하 · 🎅🐷 산타 돼지 = 초과" : "🐰 적정 칼로리 이하 · 🐷 초과";
   ["일", "월", "화", "수", "목", "금", "토"].forEach((w, i) => { const e = document.createElement("div"); e.className = "wd" + (i === 0 ? " sun" : ""); e.textContent = w; g.append(e); });
   for (let i = 0; i < first.getDay(); i++) { const e = document.createElement("div"); e.className = "cell empty"; g.append(e); }
   const today = todayKey(); let days = 0, sum = 0;
@@ -1020,9 +1025,11 @@ function drawCalendar(y, m, first, last) {
     const dn = document.createElement("div"); dn.className = "d"; dn.textContent = d + (ra.runKm || ra.runMin ? "🏃" : info?.alcohol ? "🍺" : info?.late ? "🌙" : ""); e.append(dn);
     if (info && info.kcal) {
       // 하루 적정 칼로리(키·체중·나이 기준 목표)를 넘으면 돼지, 안 넘으면 토끼
-      const an = document.createElement("div"); an.className = "an"; an.textContent = info.net > info.target ? "🐷" : "🐰"; e.append(an);
+      const pig = info.net > info.target;
+      const an = document.createElement("div"); an.className = "an" + (xmas ? " santa " + (pig ? "pig" : "rab") : ""); an.textContent = pig ? "🐷" : "🐰"; e.append(an);
       const kc = document.createElement("div"); kc.className = "kc"; kc.textContent = fmt(info.net); e.append(kc); days++; sum += info.net;
     }
+    if (xmas && m === 11 && d === 25) e.classList.add("xday");   // 크리스마스 당일 칸
     e.onclick = () => { calSel = k; drawCalendar(y, m, first, last); renderDay(k); };
     g.append(e);
   }
@@ -1035,7 +1042,8 @@ function renderDay(k) {
   const wt = weights[pid][k];
   if (!info || !info.meals.length) { $("daySum").textContent = "이 날은 식사 기록이 없어요." + (wt ? ` · 체중 ${wt}kg` : ""); return; }
   const diff = info.net - info.target;
-  $("daySum").textContent = (info.net > info.target ? "🐷 적정 칼로리 초과 · " : "🐰 적정 칼로리 이하 · ") + (info.burn > 0 ? `먹은 ${fmt(info.kcal)} − 운동 ${fmt(info.burn)} = ` : "총 ") + `${fmt(info.net)} / 목표 ${fmt(info.target)} kcal (${diff > 0 ? "+" : ""}${fmt(diff)}) · 탄 ${r0(info.carbs)}g · 단 ${r0(info.protein)}g · 지 ${r0(info.fat)}g` + (info.alcohol ? ` · 🍺 ${fmt(info.alcohol)}kcal` : "") + (wt ? ` · 체중 ${wt}kg` : "");
+  const xm = isXmas();
+  $("daySum").textContent = (info.net > info.target ? (xm ? "🎅🐷 산타 돼지! 내일은 토끼로 🔔 · " : "🐷 적정 칼로리 초과 · ") : (xm ? "🎅🐰 산타 토끼 선물 획득 🎁 · " : "🐰 적정 칼로리 이하 · ")) + (info.burn > 0 ? `먹은 ${fmt(info.kcal)} − 운동 ${fmt(info.burn)} = ` : "총 ") + `${fmt(info.net)} / 목표 ${fmt(info.target)} kcal (${diff > 0 ? "+" : ""}${fmt(diff)}) · 탄 ${r0(info.carbs)}g · 단 ${r0(info.protein)}g · 지 ${r0(info.fat)}g` + (info.alcohol ? ` · 🍺 ${fmt(info.alcohol)}kcal` : "") + (wt ? ` · 체중 ${wt}kg` : "");
   [...info.meals].sort((a, b) => (a.ts || 0) - (b.ts || 0)).forEach(m => box.append(mealRow(m, true)));
 }
 

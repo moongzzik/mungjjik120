@@ -234,6 +234,8 @@ function openPhoto(m) {
 }
 function fillPhoto(m) {
   pvMeal = m;
+  $("pvDate").max = todayKey(); $("pvDate").value = m.date || todayKey();
+  document.querySelectorAll("#pvSlotSeg button").forEach(b => b.classList.toggle("on", b.dataset.m === m.mealType));
   $("pvMemo").value = m.memo || ""; $("pvMemoNote").textContent = m.memo ? "저장된 메모예요. 고친 뒤 저장을 누르세요." : "예: 회식, 배불러서 반 남김, 저녁 늦게 먹음";
   document.querySelectorAll("#pvShareSeg button").forEach(b => b.classList.toggle("on", Math.abs(+b.dataset.s - (m.share || 1)) < 0.01));
   const big = typeof m.photo === "string" && m.photo.startsWith("data:image/") ? m.photo : (typeof m.thumb === "string" && m.thumb.startsWith("data:image/") ? m.thumb : "");
@@ -256,6 +258,31 @@ function fillPhoto(m) {
 }
 // [추가] 저장한 기록의 '내가 먹은 비율'을 나중에 바꾸기 — 칼로리·탄단지·음식 양을 비율만큼 다시 계산
 // [추가] 기록마다 메모 저장
+// [추가] 이미 올린 기록의 날짜·끼니 바꾸기 (지우고 다시 올릴 필요 없이)
+async function moveMeal(m, newDate, newSlot) {
+  const t = todayKey();
+  if (newDate && newDate > t) { toast("앞으로의 날짜로는 옮길 수 없어요"); $("pvDate").value = m.date; return; }
+  const oldDate = m.date, oldSlot = m.mealType;
+  if (newDate) {
+    m.date = newDate;
+    const old = new Date(m.ts || Date.now()), nd = new Date(newDate + "T12:00:00");
+    nd.setHours(old.getHours(), old.getMinutes(), 0, 0); m.ts = nd.getTime();   // 시각은 그대로, 날짜만 바꿈
+  }
+  if (newSlot) m.mealType = newSlot;
+  if (m.date !== t) m.late = false; else if (newSlot) m.late = lateFor(t, newSlot) || (m.late && (newSlot === "저녁" || newSlot === "간식"));
+  if (m.date === oldDate && m.mealType === oldSlot) return;
+  try {
+    await idb.put(m); fillPhoto(m); await loadToday(); renderAll();
+    if ($("v-cal").classList.contains("on")) {
+      const [yy, mm] = m.date.split("-").map(Number); calSel = m.date; calMonth = new Date(yy, mm - 1, 1);
+      await renderCalendar();
+    }
+    const [, mo, da] = m.date.split("-").map(Number);
+    toast(m.date !== oldDate ? `📅 ${mo}월 ${da}일 ${m.mealType === "간식" ? "간식·야식" : m.mealType}(으)로 옮겼어요` : `${m.mealType === "간식" ? "간식·야식" : m.mealType}(으)로 바꿨어요`);
+  } catch (e) { m.date = oldDate; m.mealType = oldSlot; toast("옮기지 못했어요. 다시 해 주세요"); }
+}
+$("pvDate").addEventListener("change", e => { if (pvMeal && e.target.value) moveMeal(pvMeal, e.target.value, null); });
+document.querySelectorAll("#pvSlotSeg button").forEach(b => b.onclick = e => { e.stopPropagation(); if (pvMeal) moveMeal(pvMeal, null, b.dataset.m); });
 async function saveMealMemo(m) {
   const t = $("pvMemo").value.trim().slice(0, 300);
   m.memo = t || undefined; if (!t) delete m.memo;
